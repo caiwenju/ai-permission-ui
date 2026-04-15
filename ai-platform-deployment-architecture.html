@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 中台 — 部署拓扑</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --panel: #1a2332;
+    --panel-border: rgba(99, 102, 241, 0.25);
+    --accent: #6366f1;
+    --accent-soft: rgba(99, 102, 241, 0.15);
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --card: #252f3f;
+    --k8s: #2dd4bf;
+    --k8s-border: rgba(45, 212, 191, 0.35);
+    --gpu: #fbbf24;
+    --gpu-bg: rgba(251, 191, 36, 0.08);
+    --radius: 12px;
+    --font: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(165deg, #0c1017 0%, #151d2a 50%, #0f1419 100%);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    line-height: 1.45;
+    padding: 24px 16px 48px;
+  }
+
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 1.35rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    margin: 0 0 8px;
+    color: #f8fafc;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    margin-bottom: 26px;
+  }
+
+  .platform {
+    border: 2px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 20px;
+    background: rgba(26, 35, 50, 0.6);
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.04) inset, 0 24px 80px rgba(0,0,0,0.35);
+  }
+
+  .platform-title {
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.95rem;
+    padding: 10px 12px;
+    margin: -8px -8px 18px;
+    border-radius: var(--radius);
+    background: linear-gradient(90deg, var(--accent-soft), transparent 45%, transparent 55%, var(--accent-soft));
+    border: 1px solid rgba(99, 102, 241, 0.2);
+    color: #c7d2fe;
+  }
+
+  .layer {
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: var(--radius);
+    padding: 14px 14px 16px;
+    background: var(--panel);
+  }
+
+  .layer-title {
+    font-weight: 600;
+    font-size: 0.8rem;
+    color: #a5b4fc;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+  }
+
+  .connector {
+    height: 18px;
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+  }
+
+  .connector::before {
+    content: "";
+    width: 2px;
+    flex: 1;
+    max-height: 18px;
+    background: linear-gradient(180deg, var(--accent), rgba(99, 102, 241, 0.35));
+    border-radius: 2px;
+  }
+
+  .connector-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    margin: 2px 0 4px;
+  }
+
+  .connector-label span {
+    font-size: 0.7rem;
+    color: #94a3b8;
+    background: rgba(15, 23, 42, 0.5);
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .tag {
+    background: var(--card);
+    border: 1px solid rgba(148, 163, 184, 0.15);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #e2e8f0;
+  }
+
+  /* LB 下三分叉示意 */
+  .fan {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 0;
+    height: 22px;
+    margin: 4px 0 2px;
+    position: relative;
+  }
+
+  .fan svg {
+    width: min(100%, 420px);
+    height: 22px;
+    opacity: 0.85;
+  }
+
+  /* K8s 大框 */
+  .k8s-outer {
+    border: 2px solid var(--k8s-border);
+    border-radius: var(--radius);
+    padding: 14px;
+    background: linear-gradient(180deg, rgba(45, 212, 191, 0.06) 0%, var(--panel) 28%);
+    margin-top: 4px;
+  }
+
+  .k8s-badge {
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.82rem;
+    color: #5eead4;
+    margin-bottom: 12px;
+    letter-spacing: 0.02em;
+  }
+
+  .sub-layer {
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 12px;
+    background: rgba(15, 23, 42, 0.35);
+  }
+
+  .sub-layer:last-child { margin-bottom: 0; }
+
+  .sub-title {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #c4b5fd;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+
+  .sub-note {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: 8px;
+  }
+
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    font-size: 0.72rem;
+    color: #cbd5e1;
+  }
+
+  .pill {
+    background: rgba(99, 102, 241, 0.12);
+    border: 1px solid rgba(99, 102, 241, 0.25);
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+
+  .mesh-divider {
+    text-align: center;
+    font-size: 0.7rem;
+    color: #7dd3fc;
+    margin: 10px 0;
+    padding: 6px;
+    border: 1px dashed rgba(56, 189, 248, 0.35);
+    border-radius: 8px;
+    background: rgba(56, 189, 248, 0.06);
+  }
+
+  .ms-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px;
+  }
+
+  .ms-card {
+    background: var(--card);
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+    font-size: 0.74rem;
+    font-weight: 500;
+  }
+
+  .ms-card small {
+    display: block;
+    margin-top: 6px;
+    font-weight: 400;
+    font-size: 0.66rem;
+    color: var(--text-muted);
+  }
+
+  /* GPU 区 */
+  .gpu-zone {
+    border-color: rgba(251, 191, 36, 0.35);
+    background: var(--gpu-bg);
+  }
+
+  .gpu-zone .sub-title { color: #fcd34d; }
+
+  .infer-gateway {
+    border: 1px solid rgba(251, 191, 36, 0.3);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 10px;
+    text-align: center;
+    background: rgba(15, 23, 42, 0.45);
+  }
+
+  .infer-gateway strong {
+    display: block;
+    font-size: 0.78rem;
+    color: #fde68a;
+    margin-bottom: 6px;
+  }
+
+  .gpu-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 8px;
+  }
+
+  .gpu-card {
+    background: var(--card);
+    border: 1px solid rgba(251, 191, 36, 0.2);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 0.72rem;
+  }
+
+  .gpu-card h4 {
+    margin: 0 0 8px;
+    font-size: 0.76rem;
+    color: #fcd34d;
+    text-align: center;
+  }
+
+  .gpu-card ul {
+    margin: 0;
+    padding-left: 16px;
+    color: var(--text-muted);
+    font-size: 0.68rem;
+  }
+
+  .gpu-card li { margin-bottom: 3px; }
+
+  /* 离线训练 */
+  .train-zone .sub-title { color: #fca5a5; }
+
+  .train-zone {
+    border-color: rgba(248, 113, 113, 0.25);
+    background: rgba(248, 113, 113, 0.05);
+  }
+
+  .train-flex {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+
+  .train-box {
+    background: var(--card);
+    border-radius: 8px;
+    padding: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    font-size: 0.72rem;
+  }
+
+  .train-box h4 {
+    margin: 0 0 8px;
+    font-size: 0.76rem;
+    color: #fecaca;
+  }
+
+  .train-box ul {
+    margin: 0;
+    padding-left: 16px;
+    color: var(--text-muted);
+    font-size: 0.68rem;
+  }
+
+  /* 底部三列：MQ 缓存 存储 */
+  .triple {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  @media (min-width: 900px) {
+    .triple {
+      grid-template-columns: 1fr 1fr 1.4fr;
+    }
+  }
+
+  .col {
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: var(--radius);
+    padding: 12px;
+    background: var(--panel);
+  }
+
+  .col h3 {
+    margin: 0 0 10px;
+    font-size: 0.78rem;
+    color: #93c5fd;
+    text-align: center;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  }
+
+  .col ul {
+    margin: 0;
+    padding-left: 16px;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+  }
+
+  .col li { margin-bottom: 4px; }
+
+  .storage-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .store-cell {
+    background: var(--card);
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    border-radius: 8px;
+    padding: 8px;
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: 500;
+  }
+
+  .store-cell small {
+    display: block;
+    margin-top: 4px;
+    font-weight: 400;
+    font-size: 0.65rem;
+    color: var(--text-muted);
+  }
+
+  /* 可观测性 */
+  .observe-layer {
+    margin-top: 10px;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    background: rgba(56, 189, 248, 0.05);
+  }
+
+  .observe-layer .layer-title {
+    color: #7dd3fc;
+    border-color: rgba(56, 189, 248, 0.2);
+  }
+
+  .obs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px;
+  }
+
+  .obs-card {
+    background: var(--card);
+    border-radius: 8px;
+    padding: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    text-align: center;
+  }
+
+  .obs-card strong {
+    display: block;
+    font-size: 0.76rem;
+    color: #bae6fd;
+    margin-bottom: 6px;
+  }
+
+  .obs-card span {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+  }
+
+  .alert-line {
+    text-align: center;
+    margin-top: 12px;
+    font-size: 0.7rem;
+    color: #fca5a5;
+    padding: 8px;
+    border-radius: 8px;
+    background: rgba(248, 113, 113, 0.08);
+    border: 1px solid rgba(248, 113, 113, 0.2);
+  }
+
+  footer {
+    text-align: center;
+    margin-top: 22px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .scope-note {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    text-align: center;
+    margin: 0 0 14px;
+    line-height: 1.5;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: rgba(99, 102, 241, 0.08);
+    border: 1px dashed rgba(99, 102, 241, 0.22);
+  }
+
+  .optional-zone {
+    opacity: 0.82;
+    border-style: dashed !important;
+  }
+
+  .optional-zone .sub-title::after {
+    content: "（二期 · 可选）";
+    font-size: 0.62rem;
+    font-weight: 600;
+    color: #fcd34d;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  .store-optional {
+    opacity: 0.75;
+    border-style: dashed;
+  }
+
+  .tech-generic {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>AI 中台部署拓扑（Agent Studio）</h1>
+
+  <div class="platform">
+    <div class="platform-title">公网入口 → 容器集群（业务控制面 + 推理）→ 消息 / 缓存 / 存储 → 可观测性</div>
+
+    <!-- 用户 -->
+    <section class="layer">
+      <div class="layer-title">用户 / 客户端</div>
+      <div class="tags">
+        <span class="tag">浏览器</span>
+        <span class="tag">移动 App</span>
+        <span class="tag">第三方系统</span>
+        <span class="tag">企业内部系统</span>
+      </div>
+    </section>
+
+    <div class="connector-label"><span>HTTPS</span></div>
+    <div class="connector"></div>
+
+    <section class="layer">
+      <div class="layer-title">负载均衡</div>
+      <p style="margin:0; text-align:center; font-size:0.78rem;">云 LB / ng等</p>
+    </section>
+
+    <div class="fan" aria-hidden="true">
+      <svg viewBox="0 0 400 24" preserveAspectRatio="xMidYMid meet">
+        <path d="M200 0 L200 8" stroke="#6366f1" stroke-width="2" fill="none"/>
+        <path d="M80 22 L200 8 L320 22" stroke="#6366f1" stroke-width="1.5" fill="none" opacity="0.7"/>
+      </svg>
+    </div>
+
+    <!-- K8s -->
+    <div class="k8s-outer">
+      <div class="k8s-badge">Kubernetes 集群</div>
+
+      <div class="sub-layer">
+        <div class="sub-title">API 网关</div>
+        <p class="tech-generic">实现选型：公司内部网关</p>
+      </div>
+
+      <div class="mesh-divider">服务网格（可选）— 按团队是否引入 mTLS、细粒度流量策略决定</div>
+
+      <div class="sub-layer">
+        <div class="sub-title">业务与控制面模块</div>
+        <p class="tech-generic" style="margin-bottom:10px;">与 Studio 模块对应：编排 · 知识 · 评测 · 观测 · 开放 · 模型 · 系统</p>
+        <div class="ms-grid">
+          <div class="ms-card">编排 &amp; Agent<small>工作流、发布、运行时</small></div>
+          <div class="ms-card">知识库 &amp; 向量索引<small>导入、切片、检索</small></div>
+          <div class="ms-card">评测 &amp; 规则<small>评测集、策略命中</small></div>
+          <div class="ms-card">观测 &amp; 自动化<small>Trace、任务调度</small></div>
+          <div class="ms-card">开放网关（对外对接）<small>API Key、Webhook、SDK</small></div>
+          <div class="ms-card">模型路由代理（看是否需要纳入中台）<small>多供应商、密钥、配额</small></div>
+        </div>
+      </div>
+
+      <div class="connector"></div>
+
+      <div class="sub-layer gpu-zone">
+        <div class="sub-title">AI 推理服务区</div>
+        <div class="gpu-row">
+          <div class="gpu-card">
+            <h4>LLM 推理池</h4>
+            <ul>
+              <li>与「模型路由代理」协同，模型路由代理是否需要纳入中台</li>
+            </ul>
+          </div>
+          <div class="gpu-card">
+            <h4>Embedding &amp; 小模型池</h4>
+            <ul>
+              <li>向量化与轻量模型推理</li>
+            </ul>
+          </div>
+          <div class="gpu-card">
+            <h4>多模态</h4>
+            <ul>
+              <li>OCR / 语音等</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+    <div class="connector"></div>
+
+    <!-- MQ 缓存 存储 -->
+    <div class="triple">
+      <section class="col">
+        <h3>消息队列层</h3>
+        <p style="margin:0 0 8px; text-align:center; font-size:0.74rem; color:#e2e8f0;">Kafka / Rabbit / 云消息服务（后续按实际扩展）</p>
+        <ul>
+          <li>异步推理与任务解耦</li>
+          <li>评测流水线、自动化任务</li>
+          <li>日志 / 审计异步落盘（可与采集链合并）</li>
+        </ul>
+      </section>
+      <section class="col">
+        <h3>缓存层</h3>
+        <p style="margin:0 0 8px; text-align:center; font-size:0.74rem; color:#e2e8f0;">Redis Cluster（哨兵 / 集群模式）</p>
+        <ul>
+          <li>会话缓存</li>
+          <li>热点数据</li>
+          <li>限流计数器</li>
+          <li>分布式锁</li>
+        </ul>
+      </section>
+      <section class="col">
+        <h3>存储层</h3>
+        <div class="storage-grid">
+          <div class="store-cell">关系库<small>MySQL / PG 高可用</small></div>
+          <div class="store-cell">对象存储<small>模型制品、附件、语料</small></div>
+          <div class="store-cell">检索与日志<small>OpenSearch / ES 类</small></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="connector"></div>
+
+    <section class="layer observe-layer">
+      <div class="layer-title">可观测性平台（独立部署）</div>
+      <div class="obs-grid">
+        <div class="obs-card">
+          <strong>链路追踪</strong>
+          <span>如 SkyWalking、Jaeger、Tempo等</span>
+        </div>
+        <div class="obs-card">
+          <strong>指标监控</strong>
+          <span>如 Prometheus + Grafana 或云监控</span>
+        </div>
+        <div class="obs-card">
+          <strong>日志聚合</strong>
+          <span>如 ELK、OpenSearch、云日志套件</span>
+        </div>
+      </div>
+      <div class="alert-line">告警：飞书 等</div>
+    </section>
+  </div>
+
+</div>
+</body>
+</html>
