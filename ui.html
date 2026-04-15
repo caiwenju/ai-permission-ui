@@ -1,0 +1,2108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Agent Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg-app: #eceff4;
+  --bg-elevated: #ffffff;
+  --bg-sidebar: #f7f8fb;
+  --bg-hover: rgba(15, 23, 42, 0.05);
+  --bg-active: rgba(99, 102, 241, 0.12);
+  --border: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.12);
+  --text: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-glow: rgba(99, 102, 241, 0.35);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 24px rgba(15, 23, 42, 0.06);
+  --header-h: 52px;
+  --sidebar-w: 252px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--bg-app);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===== Header（工作台顶栏）===== */
+.header {
+  height: var(--header-h);
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 50%, #8b5cf6 100%);
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  box-shadow: 0 2px 8px var(--accent-glow);
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.search-wrap {
+  position: relative;
+}
+
+.search {
+  width: min(360px, 32vw);
+  padding: 8px 14px 8px 36px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.9);
+  font-size: 13px;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.search::placeholder {
+  color: var(--text-muted);
+}
+
+.search:focus {
+  border-color: rgba(79, 70, 229, 0.45);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+}
+
+.search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.header-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  cursor: default;
+  margin-left: 4px;
+}
+
+.user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e0e7ff, #c7d2fe);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+
+.user-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ===== Layout ===== */
+.container {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  height: calc(100vh - var(--header-h));
+}
+
+/* Sidebar（分组卡片 + 组标题，对齐 Coze / 扣子式划分） */
+.sidebar {
+  width: var(--sidebar-w);
+  flex-shrink: 0;
+  background: #f3f4f8;
+  border-right: 1px solid var(--border);
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* 每组：独立白底圆角块，组与组之间一眼可分 */
+.sidebar-group {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 8px 8px;
+  margin-bottom: 10px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset;
+}
+
+.sidebar-group:last-of-type {
+  margin-bottom: 0;
+}
+
+.sidebar-group-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 0 8px 8px;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+  margin: 0 -2px 6px;
+}
+
+.sidebar-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  border: 1px solid transparent;
+}
+
+.menu-item:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.menu-item.active {
+  background: var(--bg-active);
+  color: var(--accent);
+  border-color: rgba(99, 102, 241, 0.2);
+  font-weight: 600;
+}
+
+.menu-icon {
+  width: 22px;
+  text-align: center;
+  font-size: 15px;
+  opacity: 0.88;
+  flex-shrink: 0;
+}
+
+.menu-item.active .menu-icon {
+  opacity: 1;
+}
+
+.sidebar-footer {
+  flex-shrink: 0;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.6);
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+/* Main */
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 20px 24px 32px;
+  overflow-y: auto;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, transparent 220px);
+}
+
+.page-head {
+  margin-bottom: 20px;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin: 0 0 4px;
+}
+
+.page-desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Card */
+.card {
+  background: var(--bg-elevated);
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s, border-color 0.2s;
+}
+
+.card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-strong);
+}
+
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.card-metric {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+.card-metric-sub {
+  font-size: 12px;
+  color: #6366f1;
+  font-weight: 500;
+  margin-top: 4px;
+}
+
+/* Grid */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 960px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .search {
+    width: 200px;
+  }
+}
+
+/* Chart bars */
+.bar-wrap {
+  margin-top: 12px;
+}
+
+.bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.bar {
+  height: 8px;
+  background: linear-gradient(90deg, #6366f1, #8b5cf6);
+  border-radius: 999px;
+  margin-bottom: 10px;
+  opacity: 0.92;
+}
+
+/* Agent list row */
+.agent-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.agent-name {
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.agent-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tag-live {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+
+.tag-test {
+  background: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+}
+
+/* Table */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.table td {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.table td:last-child {
+  text-align: right;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.table tr:last-child td {
+  border-bottom: none;
+}
+
+/* —— 演示用：对齐常见 B 端 / 云产品信息架构 —— */
+.breadcrumb {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bc-sep {
+  opacity: 0.45;
+  user-select: none;
+}
+
+.page-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.toolbar-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.input,
+.select {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  font-size: 13px;
+  color: var(--text);
+  min-width: 140px;
+  outline: none;
+}
+
+.input:focus,
+.select:focus {
+  border-color: rgba(79, 70, 229, 0.45);
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.12);
+}
+
+.input::placeholder {
+  color: var(--text-muted);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.btn:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: #fff;
+}
+
+.btn-ghost {
+  background: transparent;
+}
+
+.btn-sm {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.link-action {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.link-action:hover {
+  text-decoration: underline;
+}
+
+.demo-tabs-host {
+  margin-bottom: 16px;
+}
+
+.demo-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+
+.demo-tabs button {
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  margin-bottom: -1px;
+}
+
+.demo-tabs button:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.demo-tabs button.tab-active {
+  color: var(--accent);
+  font-weight: 600;
+  background: var(--bg-elevated);
+  border-color: var(--border);
+  border-bottom-color: var(--bg-elevated);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin: 0 -2px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.data-table th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-size: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(248, 250, 252, 0.8);
+  white-space: nowrap;
+}
+
+.data-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+  vertical-align: middle;
+}
+
+.data-table tr:hover td {
+  background: rgba(248, 250, 252, 0.5);
+}
+
+.data-table tr:last-child td {
+  border-bottom: none;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.badge-soft {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--text-secondary);
+}
+
+.badge-ok {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+
+.badge-warn {
+  background: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+}
+
+.badge-info {
+  background: rgba(99, 102, 241, 0.12);
+  color: #4f46e5;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 14px;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.side-card {
+  position: sticky;
+  top: 8px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px 36px;
+  color: var(--text-muted);
+}
+
+.empty-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(139, 92, 246, 0.12));
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+}
+
+.empty-title {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.empty-desc {
+  margin: 0 0 16px;
+  font-size: 13px;
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 8px;
+}
+
+.timeline-item {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 12px;
+  padding: 10px 0;
+  border-left: 2px solid rgba(99, 102, 241, 0.25);
+  margin-left: 8px;
+  padding-left: 16px;
+  position: relative;
+}
+
+.timeline-item::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 14px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+}
+
+.tl-time {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.tl-body {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.tl-body strong {
+  color: var(--text);
+}
+
+.progress {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.06);
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.progress > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6366f1, #8b5cf6);
+}
+
+.hint-line {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 10px;
+  line-height: 1.5;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+.chip-on {
+  border-color: rgba(99, 102, 241, 0.35);
+  background: rgba(99, 102, 241, 0.08);
+  color: var(--accent);
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 8px 12px;
+  font-size: 13px;
+  margin-top: 8px;
+}
+
+.kv dt {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.kv dd {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+/* —— 抽屉表单（创建类操作） —— */
+body.drawer-open {
+  overflow: hidden;
+}
+
+.drawer-root {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.drawer-root.is-open {
+  pointer-events: auto;
+  visibility: visible;
+}
+
+.drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.38);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.drawer-root.is-open .drawer-backdrop {
+  opacity: 1;
+}
+
+.drawer-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: min(440px, 100vw);
+  background: var(--bg-elevated);
+  border-left: 1px solid var(--border);
+  box-shadow: -12px 0 40px rgba(15, 23, 42, 0.12);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.26s ease;
+}
+
+.drawer-root.is-open .drawer-panel {
+  transform: translateX(0);
+}
+
+.drawer-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 18px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.drawer-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.drawer-sub {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 18px;
+}
+
+.drawer-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border);
+  background: rgba(248, 250, 252, 0.9);
+}
+
+.form-field {
+  margin-bottom: 14px;
+}
+
+.form-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.form-field .input,
+.form-field .select,
+.textarea {
+  width: 100%;
+  min-width: 0;
+}
+
+.textarea {
+  min-height: 96px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--text);
+  outline: none;
+  resize: vertical;
+}
+
+.textarea:focus {
+  border-color: rgba(79, 70, 229, 0.45);
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.12);
+}
+
+.form-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 6px;
+  line-height: 1.45;
+}
+
+/* 表格多选 + 批量条 */
+.th-check {
+  width: 44px;
+  text-align: center;
+}
+
+.td-check {
+  width: 44px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(99, 102, 241, 0.22);
+  background: rgba(99, 102, 241, 0.06);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.bulk-bar[hidden] {
+  display: none !important;
+}
+
+.bulk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Agent 详情壳（列表内二级页） */
+.detail-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.detail-sub {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.canvas-placeholder {
+  border: 1px dashed rgba(99, 102, 241, 0.35);
+  border-radius: var(--radius-md);
+  background: rgba(99, 102, 241, 0.04);
+  min-height: 200px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 24px;
+  line-height: 1.6;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="brand">
+      <div class="brand-mark">✦</div>
+      <span>AI Agent Studio</span>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input class="search" type="search" placeholder="搜索 Agent、评测集、知识库…" />
+    </div>
+  </div>
+
+  <div class="header-right">
+    <button type="button" class="header-btn" title="通知">🔔</button>
+    <button type="button" class="header-btn" title="帮助">?</button>
+    <div class="user-chip">
+      <div class="user-avatar">A</div>
+      <span class="user-name">admin</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <aside class="sidebar" id="menu"></aside>
+
+  <main class="main">
+    <div class="page-head" id="pageHead"></div>
+    <div id="content"></div>
+  </main>
+</div>
+
+<div id="drawerRoot" class="drawer-root" aria-hidden="true">
+  <div class="drawer-backdrop" data-drawer-close tabindex="-1"></div>
+  <aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <header class="drawer-header">
+      <div>
+        <h2 id="drawerTitle" class="drawer-title">标题</h2>
+        <p id="drawerSub" class="drawer-sub"></p>
+      </div>
+      <button type="button" class="header-btn" data-drawer-close aria-label="关闭">✕</button>
+    </header>
+    <div class="drawer-body" id="drawerBody"></div>
+    <footer class="drawer-footer">
+      <button type="button" class="btn btn-ghost" data-drawer-close>取消</button>
+      <button type="button" class="btn btn-primary" id="drawerPrimaryBtn">确定</button>
+    </footer>
+  </aside>
+</div>
+
+<script>
+const pageMeta = {
+  dashboard: { title: "监控看板", desc: "全局 SLA、容量与异常分布；支持按空间/环境下钻（演示）" },
+  agent: { title: "Agent 中心", desc: "编排、灰度发布、版本回滚与运行观测入口聚合（演示）" },
+  knowledge: { title: "知识库", desc: "导入、切片、向量化与命中分析；可绑定到 Agent 范围（演示）" },
+  eval: { title: "评测中心", desc: "评测集、评估器与实验记录；对接 CI 定时回归（演示）" },
+  rule: { title: "规则", desc: "策略编排、灰度与命中统计；可与观测联动告警（演示）" },
+  market: { title: "能力市场", desc: "Skill / MCP / 插件治理：上架、审批、配额与审计（演示）" },
+  trace: { title: "观测分析", desc: "Trace 检索、统计大盘与日志关联；支持导出取证（演示）" },
+  auto: { title: "自动化", desc: "定时评测、数据同步与流水线触发；失败重试与通知（演示）" },
+  model: { title: "模型管理", desc: "路由、配额、降级与密钥托管；多供应商统一视图（演示）" },
+  api: { title: "开放能力", desc: "API Key、Webhook、SDK 与配额；面向集成方自助接入（演示）" },
+  system: { title: "系统管理", desc: "用户、角色、权限边界与审计留痕；满足合规演示（演示）" },
+};
+
+const pageBreadcrumb = {
+  dashboard: ["工作台", "总览", "监控看板"],
+  agent: ["工作台", "Agent 与知识", "Agent 中心"],
+  knowledge: ["工作台", "Agent 与知识", "知识库"],
+  eval: ["工作台", "评测与质量", "评测中心"],
+  rule: ["工作台", "评测与质量", "规则"],
+  market: ["工作台", "能力与开放", "能力市场"],
+  trace: ["工作台", "观测与运维", "观测分析"],
+  auto: ["工作台", "观测与运维", "自动化"],
+  model: ["工作台", "平台与系统", "模型管理"],
+  api: ["工作台", "能力与开放", "开放能力"],
+  system: ["工作台", "平台与系统", "系统管理"],
+};
+
+/** 侧边栏分组：每组独立白底卡片 + 组标题底边线，避免「一整条列表糊在一起」 */
+const menuGroups = [
+  {
+    title: "总览",
+    items: [{ key: "dashboard", name: "监控看板", icon: "◉" }],
+  },
+  {
+    title: "Agent 与知识",
+    items: [
+      { key: "agent", name: "Agent 中心", icon: "◇" },
+      { key: "knowledge", name: "知识库", icon: "▤" },
+    ],
+  },
+  {
+    title: "评测与质量",
+    items: [
+      { key: "eval", name: "评测中心", icon: "✓" },
+      { key: "rule", name: "规则", icon: "◎" },
+    ],
+  },
+  {
+    title: "观测与运维",
+    items: [
+      { key: "trace", name: "观测分析", icon: "～" },
+      { key: "auto", name: "自动化", icon: "⏱" },
+    ],
+  },
+  {
+    title: "能力与开放",
+    items: [
+      { key: "market", name: "能力市场", icon: "⬡" },
+      { key: "api", name: "开放能力", icon: "↗" },
+    ],
+  },
+  {
+    title: "平台与系统",
+    items: [
+      { key: "model", name: "模型管理", icon: "◈" },
+      { key: "system", name: "系统管理", icon: "⚙" },
+    ],
+  },
+];
+
+let currentKey = "dashboard";
+let contentBindDone = false;
+
+function setActiveMenu(key) {
+  document.querySelectorAll(".menu-item").forEach((el) => {
+    el.classList.toggle("active", el.dataset.key === key);
+  });
+}
+
+function renderPageHead(key) {
+  const meta = pageMeta[key] || { title: "", desc: "" };
+  const trail = pageBreadcrumb[key] || ["工作台", meta.title];
+  const crumbs = trail
+    .map((t, i) => (i ? `<span class="bc-sep">/</span><span>${t}</span>` : `<span>${t}</span>`))
+    .join("");
+  const head = document.getElementById("pageHead");
+  head.innerHTML = `
+    <nav class="breadcrumb" aria-label="面包屑">${crumbs}</nav>
+    <h1 class="page-title">${meta.title}</h1>
+    <p class="page-desc">${meta.desc}</p>`;
+}
+
+function renderMenu() {
+  const m = document.getElementById("menu");
+  m.innerHTML = "";
+
+  const scroll = document.createElement("div");
+  scroll.className = "sidebar-scroll";
+
+  menuGroups.forEach((group) => {
+    const wrap = document.createElement("div");
+    wrap.className = "sidebar-group";
+
+    const title = document.createElement("div");
+    title.className = "sidebar-group-title";
+    title.textContent = group.title;
+    wrap.appendChild(title);
+
+    const body = document.createElement("div");
+    body.className = "sidebar-group-body";
+
+    group.items.forEach((item) => {
+      const div = document.createElement("div");
+      div.className = "menu-item" + (item.key === currentKey ? " active" : "");
+      div.dataset.key = item.key;
+      div.innerHTML = `<span class="menu-icon">${item.icon}</span><span>${item.name}</span>`;
+      div.onclick = () => {
+        currentKey = item.key;
+        setActiveMenu(item.key);
+        renderPageHead(item.key);
+        renderPage(item.key);
+      };
+      body.appendChild(div);
+    });
+
+    wrap.appendChild(body);
+    scroll.appendChild(wrap);
+  });
+
+  m.appendChild(scroll);
+
+  const foot = document.createElement("div");
+  foot.className = "sidebar-footer";
+  foot.textContent = "交互原型：用于方案评审与模块能力演示（非生产数据）";
+  m.appendChild(foot);
+}
+
+/** 轻量 Tabs：仅用于单页 HTML 原型切换面板 */
+function bindDemoTabs(root) {
+  if (!root) return;
+  root.querySelectorAll(".demo-tabs-host").forEach((host) => {
+    host.querySelectorAll(".demo-tabs button[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-tab");
+        host.querySelectorAll(".demo-tabs button[data-tab]").forEach((b) => {
+          b.classList.toggle("tab-active", b === btn);
+        });
+        host.querySelectorAll("[data-tab-panel]").forEach((panel) => {
+          panel.hidden = panel.getAttribute("data-tab-panel") !== id;
+        });
+      });
+    });
+  });
+}
+
+const drawerPresets = {
+  "agent-create": {
+    title: "新建 Agent",
+    sub: "创建后将进入编排画布；此处为表单占位（演示）。",
+    primary: "创建并进入编排",
+    body: `
+      <div class="form-field">
+        <label class="form-label">显示名称</label>
+        <input class="input" placeholder="例如：夜间用药提醒" />
+      </div>
+      <div class="form-field">
+        <label class="form-label">唯一标识</label>
+        <input class="input mono" placeholder="agent.xxx.yyy（创建后不可改）" />
+        <div class="form-hint">用于 API、日志与观测关联；建议使用点分层命名。</div>
+      </div>
+      <div class="form-field">
+        <label class="form-label">类型</label>
+        <select class="select"><option>业务 Agent</option><option>原子 Agent</option></select>
+      </div>
+      <div class="form-field">
+        <label class="form-label">描述</label>
+        <textarea class="textarea" placeholder="面向评审的一句话说明：场景、用户、边界…"></textarea>
+      </div>
+    `,
+  },
+  "eval-create": {
+    title: "新建评测集",
+    sub: "可先导入 CSV / JSONL，再绑定评估器（演示）。",
+    primary: "创建评测集",
+    body: `
+      <div class="form-field">
+        <label class="form-label">名称</label>
+        <input class="input" placeholder="例如：用药咨询事实性 v4" />
+      </div>
+      <div class="form-field">
+        <label class="form-label">场景标签</label>
+        <select class="select"><option>事实性</option><option>安全</option><option>工具调用</option></select>
+      </div>
+      <div class="form-field">
+        <label class="form-label">说明</label>
+        <textarea class="textarea" placeholder="覆盖范围、负例来源、更新节奏…"></textarea>
+      </div>
+    `,
+  },
+  "api-key": {
+    title: "创建 API Key",
+    sub: "权限遵循最小化原则；生产 Key 建议设置过期时间（演示）。",
+    primary: "创建",
+    body: `
+      <div class="form-field">
+        <label class="form-label">备注名</label>
+        <input class="input" placeholder="例如：合作方 A 生产联调" />
+      </div>
+      <div class="form-field">
+        <label class="form-label">权限范围</label>
+        <select class="select"><option>评测 + 观测只读</option><option>仅评测</option><option>全读写（不推荐）</option></select>
+      </div>
+      <div class="form-field">
+        <label class="form-label">过期时间</label>
+        <select class="select"><option>90 天</option><option>1 年</option><option>永不过期</option></select>
+      </div>
+    `,
+  },
+  "auto-task": {
+    title: "新建自动化任务",
+    sub: "支持 Cron 与事件触发；失败重试策略在高级设置中（演示）。",
+    primary: "保存任务",
+    body: `
+      <div class="form-field">
+        <label class="form-label">任务名称</label>
+        <input class="input" placeholder="例如：每周生成评测周报" />
+      </div>
+      <div class="form-field">
+        <label class="form-label">触发方式</label>
+        <select class="select"><option>Cron</option><option>Webhook</option><option>流水线回调</option></select>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Cron 表达式</label>
+        <input class="input mono" placeholder="0 3 * * 1" />
+        <div class="form-hint">示例：每周一 03:00 执行。</div>
+      </div>
+    `,
+  },
+  "kb-create": {
+    title: "新建知识库",
+    sub: "创建后可导入文档并配置切片 / 向量化策略（演示）。",
+    primary: "创建并开始导入",
+    body: `
+      <div class="form-field">
+        <label class="form-label">知识库名称</label>
+        <input class="input" placeholder="例如：临床指南 2026" />
+      </div>
+      <div class="form-field">
+        <label class="form-label">可见范围</label>
+        <select class="select"><option>当前空间</option><option>指定租户</option><option>仅绑定 Agent</option></select>
+      </div>
+      <div class="form-field">
+        <label class="form-label">说明</label>
+        <textarea class="textarea" placeholder="数据来源、更新频率、合规要求…"></textarea>
+      </div>
+    `,
+  },
+};
+
+function openDrawer(preset) {
+  const root = document.getElementById("drawerRoot");
+  document.getElementById("drawerTitle").textContent = preset.title;
+  const subEl = document.getElementById("drawerSub");
+  if (preset.sub) {
+    subEl.textContent = preset.sub;
+    subEl.hidden = false;
+  } else {
+    subEl.textContent = "";
+    subEl.hidden = true;
+  }
+  document.getElementById("drawerBody").innerHTML = preset.body;
+  document.getElementById("drawerPrimaryBtn").textContent = preset.primary || "确定";
+  root.classList.add("is-open");
+  root.setAttribute("aria-hidden", "false");
+  document.body.classList.add("drawer-open");
+}
+
+function closeDrawer() {
+  const root = document.getElementById("drawerRoot");
+  root.classList.remove("is-open");
+  root.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("drawer-open");
+}
+
+let prototypeUiReady = false;
+function initPrototypeUiOnce() {
+  if (prototypeUiReady) return;
+  prototypeUiReady = true;
+  initContentDelegationOnce();
+  const root = document.getElementById("drawerRoot");
+  document.getElementById("drawerPrimaryBtn").addEventListener("click", () => {
+    if (!root.classList.contains("is-open")) return;
+    alert("演示：已提交（原型未接后端）");
+    closeDrawer();
+  });
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!(t instanceof Element)) return;
+    const opener = t.closest("[data-drawer]");
+    if (opener) {
+      const id = opener.getAttribute("data-drawer");
+      const preset = drawerPresets[id];
+      if (preset) {
+        e.preventDefault();
+        openDrawer(preset);
+      }
+      return;
+    }
+    if (t.closest("[data-drawer-close]") || t.classList.contains("drawer-backdrop")) {
+      closeDrawer();
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && root.classList.contains("is-open")) closeDrawer();
+  });
+}
+
+function updateAgentBulkBar() {
+  const table = document.getElementById("agentBulkTable");
+  const bar = document.getElementById("agentBulkBar");
+  if (!table || !bar) return;
+  const all = table.querySelector("[data-bulk-all]");
+  const rows = [...table.querySelectorAll("[data-bulk-row]")];
+  const n = rows.filter((r) => r.checked).length;
+  bar.hidden = n === 0;
+  const countEl = document.getElementById("agentBulkCount");
+  if (countEl) countEl.textContent = String(n);
+  if (all instanceof HTMLInputElement) {
+    const total = rows.length;
+    all.indeterminate = n > 0 && n < total;
+    all.checked = total > 0 && n === total;
+  }
+}
+
+function initContentDelegationOnce() {
+  if (contentBindDone) return;
+  contentBindDone = true;
+  const content = document.getElementById("content");
+
+  content.addEventListener("change", (e) => {
+    const t = e.target;
+    if (!(t instanceof HTMLInputElement)) return;
+    const table = document.getElementById("agentBulkTable");
+    if (!table || !table.contains(t)) return;
+    if (t.matches("[data-bulk-all]")) {
+      table.querySelectorAll("[data-bulk-row]").forEach((r) => {
+        if (r instanceof HTMLInputElement) r.checked = t.checked;
+      });
+    }
+    updateAgentBulkBar();
+  });
+
+  content.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!(t instanceof Element)) return;
+    if (t.id === "agentBulkClear") {
+      const table = document.getElementById("agentBulkTable");
+      table?.querySelectorAll("[data-bulk-row]").forEach((r) => {
+        if (r instanceof HTMLInputElement) r.checked = false;
+      });
+      const all = table?.querySelector("[data-bulk-all]");
+      if (all instanceof HTMLInputElement) all.checked = false;
+      updateAgentBulkBar();
+      return;
+    }
+    const open = t.closest("[data-agent-open-detail]");
+    if (open) {
+      const list = document.getElementById("agentListPanel");
+      const detail = document.getElementById("agentDetailPanel");
+      const title = document.getElementById("agentDetailTitle");
+      const idEl = document.getElementById("agentDetailId");
+      if (list && detail && title && idEl) {
+        title.textContent = open.getAttribute("data-agent-name") || "Agent";
+        idEl.textContent = open.getAttribute("data-agent-id") || "";
+        list.hidden = true;
+        detail.hidden = false;
+      }
+      return;
+    }
+    if (t.closest("[data-agent-detail-back]")) {
+      const list = document.getElementById("agentListPanel");
+      const detail = document.getElementById("agentDetailPanel");
+      if (list && detail) {
+        detail.hidden = true;
+        list.hidden = false;
+      }
+    }
+  });
+}
+
+function renderPage(key) {
+  const c = document.getElementById("content");
+
+  const pages = {
+    dashboard: `
+      <div class="page-toolbar">
+        <div class="toolbar-filters">
+          <select class="select" aria-label="环境"><option>环境：生产</option><option>环境：预发</option><option>环境：开发</option></select>
+          <select class="select" aria-label="时间"><option>最近 24 小时</option><option>最近 7 天</option><option>最近 30 天</option></select>
+          <input class="input" style="min-width:200px" placeholder="按 Agent / 租户过滤…" />
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-ghost btn-sm">导出报表</button>
+          <button type="button" class="btn btn-primary btn-sm">刷新</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div class="card-title">调用量（窗口内）</div>
+          <div class="card-metric">12,391</div>
+          <div class="card-metric-sub">↑ 8.2% 较昨日</div>
+        </div>
+        <div class="card">
+          <div class="card-title">成功率</div>
+          <div class="card-metric">97.2%</div>
+          <div class="card-metric-sub">目标 ≥ 95% · 达标</div>
+        </div>
+        <div class="card">
+          <div class="card-title">平均耗时</div>
+          <div class="card-metric">320<span style="font-size:14px;font-weight:600;color:var(--text-muted)">ms</span></div>
+          <div class="card-metric-sub">P95 580ms · P99 1.1s</div>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="card" style="margin-bottom:0">
+          <div class="card-title">热点 Agent（Top 调用）</div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Agent</th><th>类型</th><th>QPS（峰值）</th><th>错误率</th><th style="text-align:right">操作</th></tr></thead>
+              <tbody>
+                <tr><td><strong>健康顾问</strong></td><td><span class="badge-soft">业务</span></td><td class="mono">42</td><td>0.6%</td><td style="text-align:right" class="row-actions"><button type="button" class="link-action">下钻</button></td></tr>
+                <tr><td><strong>客服问答</strong></td><td><span class="badge-soft">原子</span></td><td class="mono">31</td><td>2.1%</td><td style="text-align:right" class="row-actions"><button type="button" class="link-action">下钻</button></td></tr>
+                <tr><td><strong>用药核对</strong></td><td><span class="badge-soft">业务</span></td><td class="mono">18</td><td>0.9%</td><td style="text-align:right" class="row-actions"><button type="button" class="link-action">下钻</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="hint-line">大厂常见做法：总览页提供「筛选条 + Top 列表 + 导出」，评审时可快速讲清楚容量与热点。</p>
+        </div>
+        <div class="card side-card" style="margin-bottom:0">
+          <div class="card-title">异常与告警（示意）</div>
+          <div class="bar-wrap">
+            <div class="bar-label"><span>工具超时</span><span>12</span></div>
+            <div class="bar" style="width:35%"></div>
+            <div class="bar-label"><span>限流触发</span><span>5</span></div>
+            <div class="bar" style="width:18%"></div>
+            <div class="bar-label"><span>内容安全拦截</span><span>3</span></div>
+            <div class="bar" style="width:12%"></div>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" style="width:100%;margin-top:12px">查看告警策略</button>
+        </div>
+      </div>
+    `,
+
+    agent: `
+      <div id="agentShell">
+        <div id="agentListPanel">
+          <div class="page-toolbar">
+            <div class="toolbar-filters">
+              <input class="input" style="min-width:220px" placeholder="搜索名称 / 标识 / 负责人…" />
+              <select class="select"><option>状态：全部</option><option>已发布</option><option>灰度中</option><option>测试中</option></select>
+              <select class="select"><option>类型：全部</option><option>业务 Agent</option><option>原子 Agent</option></select>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" class="btn btn-ghost btn-sm">从模板创建</button>
+              <button type="button" class="btn btn-primary btn-sm" data-drawer="agent-create">+ 新建 Agent</button>
+            </div>
+          </div>
+
+          <div class="bulk-bar" id="agentBulkBar" hidden>
+            <span>已选 <strong id="agentBulkCount">0</strong> 项</span>
+            <div class="bulk-actions">
+              <button type="button" class="btn btn-sm">批量评测</button>
+              <button type="button" class="btn btn-sm">批量打标签</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="agentBulkClear">清除选择</button>
+            </div>
+          </div>
+
+          <div class="demo-tabs-host">
+            <div class="demo-tabs" role="tablist">
+              <button type="button" class="tab-active" data-tab="t1">实例列表</button>
+              <button type="button" data-tab="t2">发布与灰度</button>
+              <button type="button" data-tab="t3">依赖与权限</button>
+            </div>
+            <div data-tab-panel="t1">
+              <div class="card" style="margin-bottom:0">
+                <div class="table-wrap">
+                  <table class="data-table" id="agentBulkTable">
+                    <thead><tr><th class="th-check"><input type="checkbox" data-bulk-all aria-label="全选" /></th><th>名称</th><th>标识</th><th>类型</th><th>版本</th><th>状态</th><th>最近发布</th><th style="text-align:right">操作</th></tr></thead>
+                    <tbody>
+                      <tr>
+                        <td class="td-check"><input type="checkbox" data-bulk-row aria-label="选择 健康顾问" /></td>
+                        <td><strong>健康顾问</strong></td>
+                        <td class="mono">agent.health.advisor</td>
+                        <td><span class="badge-soft">业务</span></td>
+                        <td class="mono">v1.8.2</td>
+                        <td><span class="badge-ok">已发布</span></td>
+                        <td>今天 09:12</td>
+                        <td style="text-align:right" class="row-actions"><button type="button" class="link-action" data-agent-open-detail data-agent-name="健康顾问" data-agent-id="agent.health.advisor">编排</button><button type="button" class="link-action">评测</button><button type="button" class="link-action">日志</button></td>
+                      </tr>
+                      <tr>
+                        <td class="td-check"><input type="checkbox" data-bulk-row aria-label="选择 客服问答" /></td>
+                        <td><strong>客服问答</strong></td>
+                        <td class="mono">agent.cs.qa</td>
+                        <td><span class="badge-soft">原子</span></td>
+                        <td class="mono">v0.6.0</td>
+                        <td><span class="badge-warn">灰度 10%</span></td>
+                        <td>昨天 21:40</td>
+                        <td style="text-align:right" class="row-actions"><button type="button" class="link-action" data-agent-open-detail data-agent-name="客服问答" data-agent-id="agent.cs.qa">编排</button><button type="button" class="link-action">回滚</button></td>
+                      </tr>
+                      <tr>
+                        <td class="td-check"><input type="checkbox" data-bulk-row aria-label="选择 用药核对" /></td>
+                        <td><strong>用药核对</strong></td>
+                        <td class="mono">agent.rx.check</td>
+                        <td><span class="badge-soft">业务</span></td>
+                        <td class="mono">v2.0.0-rc1</td>
+                        <td><span class="badge-info">测试中</span></td>
+                        <td>—</td>
+                        <td style="text-align:right" class="row-actions"><button type="button" class="link-action" data-agent-open-detail data-agent-name="用药核对" data-agent-id="agent.rx.check">编排</button><button type="button" class="link-action">试运行</button><button type="button" class="link-action">对比</button></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="hint-line">演示点：多选出现「批量条」；「编排」进入二级详情壳（返回即回列表）；「新建」打开右侧抽屉表单。</p>
+              </div>
+            </div>
+            <div data-tab-panel="t2" hidden>
+              <div class="card">
+                <div class="card-title">灰度发布流水线（示意）</div>
+                <dl class="kv">
+                  <dt>当前流量</dt><dd>生产 90% · 灰度 10%（客服问答）</dd>
+                  <dt>门禁</dt><dd>评测通过率 ≥ 85% · 规则扫描 0 阻断</dd>
+                  <dt>回滚点</dt><dd>保留 v0.5.9 镜像与 Prompt 版本</dd>
+                </dl>
+                <div class="row-actions" style="margin-top:14px">
+                  <button type="button" class="btn btn-primary btn-sm">推进到 50%</button>
+                  <button type="button" class="btn btn-sm">暂停观察</button>
+                  <button type="button" class="btn btn-sm">一键回滚</button>
+                </div>
+              </div>
+            </div>
+            <div data-tab-panel="t3" hidden>
+              <div class="card">
+                <div class="card-title">依赖清单（示意）</div>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead><tr><th>依赖</th><th>类型</th><th>权限范围</th><th style="text-align:right">操作</th></tr></thead>
+                    <tbody>
+                      <tr><td>医疗知识库</td><td>检索</td><td>只读 · 同租户</td><td style="text-align:right"><button type="button" class="link-action">调整绑定</button></td></tr>
+                      <tr><td>MCP：院内 HIS</td><td>工具</td><td>脱敏字段</td><td style="text-align:right"><button type="button" class="link-action">审计</button></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="agentDetailPanel" hidden>
+          <div class="card" style="margin-bottom:0">
+            <div class="detail-top">
+              <button type="button" class="btn btn-ghost btn-sm" data-agent-detail-back>← 返回列表</button>
+              <div class="detail-actions">
+                <button type="button" class="btn btn-sm">试运行</button>
+                <button type="button" class="btn btn-sm">发布记录</button>
+                <button type="button" class="btn btn-primary btn-sm">保存草稿</button>
+              </div>
+            </div>
+            <h2 class="page-title" id="agentDetailTitle" style="font-size:18px;margin:10px 0 2px">健康顾问</h2>
+            <p class="mono agent-meta" id="agentDetailId" style="margin:0 0 8px">agent.health.advisor</p>
+            <p class="detail-sub">编排画布、节点配置与调试控制台为同一「详情壳」内的多区块布局（原型占位）。</p>
+            <div class="demo-tabs-host" style="margin-bottom:12px">
+              <div class="demo-tabs" role="tablist">
+                <button type="button" class="tab-active" data-tab="d1">编排</button>
+                <button type="button" data-tab="d2">模型与参数</button>
+                <button type="button" data-tab="d3">观测快捷入口</button>
+              </div>
+              <div data-tab-panel="d1">
+                <div class="canvas-placeholder">Prompt / 工作流画布区域占位<br/>演示：评审时可口述「画布 + 版本 + 试运行」闭环</div>
+              </div>
+              <div data-tab-panel="d2" hidden>
+                <dl class="kv" style="margin:0">
+                  <dt>主模型</dt><dd class="mono">gpt-4o · temperature 0.2</dd>
+                  <dt>工具策略</dt><dd>超时 8s · 最多 6 轮工具调用</dd>
+                  <dt>输出格式</dt><dd>JSON Schema 校验（用药建议）</dd>
+                </dl>
+              </div>
+              <div data-tab-panel="d3" hidden>
+                <p class="hint-line" style="margin:0">可一键跳转 Trace（按 agent_id 过滤）、查看最近 50 次调用与错误聚类。</p>
+                <button type="button" class="btn btn-sm" style="margin-top:10px">打开观测（演示）</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `,
+
+    knowledge: `
+      <div class="page-toolbar">
+        <div class="toolbar-filters">
+          <input class="input" style="min-width:200px" placeholder="搜索知识库…" />
+          <select class="select"><option>索引状态：全部</option><option>就绪</option><option>重建中</option></select>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-ghost btn-sm">导入文档</button>
+          <button type="button" class="btn btn-primary btn-sm" data-drawer="kb-create">+ 新建知识库</button>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="card" style="margin-bottom:0">
+          <div class="agent-row">
+            <div>
+              <div class="agent-name">医疗知识库</div>
+              <div class="agent-meta">租户：默认空间 · 约 12.4 万片段</div>
+            </div>
+            <span class="badge-ok">索引就绪</span>
+          </div>
+          <div style="margin-top:12px">
+            <div class="bar-label"><span>向量化进度（最近一次重建）</span><span>100%</span></div>
+            <div class="progress"><i style="width:100%"></i></div>
+          </div>
+          <div class="row-actions" style="margin-top:14px">
+            <button type="button" class="btn btn-sm">查看切片样例</button>
+            <button type="button" class="btn btn-sm">命中分析</button>
+            <button type="button" class="btn btn-sm">绑定 Agent</button>
+          </div>
+        </div>
+        <div class="card side-card" style="margin-bottom:0">
+          <div class="card-title">检索参数（示意）</div>
+          <dl class="kv">
+            <dt>分块</dt><dd>512 tokens · overlap 64</dd>
+            <dt>Embedding</dt><dd>text-embedding-3-large</dd>
+            <dt>重排</dt><dd>开启（Top 50 → Top 8）</dd>
+          </dl>
+          <button type="button" class="btn btn-ghost btn-sm" style="width:100%;margin-top:12px">编辑策略</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">同步任务队列（示意）</div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>任务</th><th>触发</th><th>状态</th><th>耗时</th><th style="text-align:right">操作</th></tr></thead>
+            <tbody>
+              <tr><td>全量重建向量</td><td>手动 · admin</td><td><span class="badge-warn">运行中</span></td><td>03:12</td><td style="text-align:right"><button type="button" class="link-action">查看日志</button></td></tr>
+              <tr><td>增量：指南 PDF</td><td>Webhook</td><td><span class="badge-ok">成功</span></td><td>18s</td><td style="text-align:right"><button type="button" class="link-action">回滚版本</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `,
+
+    eval: `
+      <div class="page-toolbar">
+        <div class="toolbar-filters">
+          <input class="input" style="min-width:200px" placeholder="搜索评测集 / 实验…" />
+          <select class="select"><option>场景：全部</option><option>安全</option><option>事实性</option><option>工具调用</option></select>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-ghost btn-sm">导入用例</button>
+          <button type="button" class="btn btn-primary btn-sm" data-drawer="eval-create">+ 新建评测集</button>
+        </div>
+      </div>
+
+      <div class="demo-tabs-host">
+        <div class="demo-tabs" role="tablist">
+          <button type="button" class="tab-active" data-tab="e1">评测集</button>
+          <button type="button" data-tab="e2">评估器</button>
+          <button type="button" data-tab="e3">实验记录</button>
+          <button type="button" data-tab="e4">回收站</button>
+        </div>
+        <div data-tab-panel="e1">
+          <div class="card" style="margin-bottom:0">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>评测集</th><th>用例数</th><th>覆盖维度</th><th>最近运行</th><th style="text-align:right">操作</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>医疗事实性 v3</strong></td><td>1,240</td><td>幻觉 / 引用</td><td>今天 08:30</td><td style="text-align:right" class="row-actions"><button type="button" class="link-action">运行</button><button type="button" class="link-action">对比</button></td></tr>
+                  <tr><td><strong>工具调用稳定性</strong></td><td>860</td><td>Schema / 重试</td><td>昨天</td><td style="text-align:right" class="row-actions"><button type="button" class="link-action">运行</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div data-tab-panel="e2" hidden>
+          <div class="card">
+            <div class="card-title">评估器配置（示意）</div>
+            <dl class="kv">
+              <dt>裁判模型</dt><dd>GPT-4o（temperature 0）</dd>
+              <dt>打分维度</dt><dd>正确性 40% · 完整性 30% · 安全 30%</dd>
+              <dt>阈值</dt><dd>总分 ≥ 80 判定为通过</dd>
+            </dl>
+            <button type="button" class="btn btn-sm" style="margin-top:12px">编辑评估器</button>
+          </div>
+        </div>
+        <div data-tab-panel="e3" hidden>
+          <div class="card">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>实验</th><th>对比版本</th><th>通过率</th><th>结论</th><th style="text-align:right">报告</th></tr></thead>
+                <tbody>
+                  <tr><td>Exp-20260414-01</td><td class="mono">v1.8.1 vs v1.8.2</td><td>91% → 93%</td><td><span class="badge-ok">可发布</span></td><td style="text-align:right"><button type="button" class="link-action">下载</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div data-tab-panel="e4" hidden>
+          <div class="card" style="margin-bottom:0">
+            <div class="empty-state">
+              <div class="empty-icon">🗑</div>
+              <p class="empty-title">回收站为空</p>
+              <p class="empty-desc">删除的评测集、用例草稿将保留 30 天，支持一键恢复（演示文案）。</p>
+              <button type="button" class="btn btn-sm">了解保留策略</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `,
+
+    rule: `
+      <div class="page-toolbar">
+        <div class="toolbar-filters">
+          <input class="input" placeholder="搜索规则包 / 策略 ID…" />
+          <select class="select"><option>状态：全部</option><option>启用</option><option>停用</option></select>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-primary btn-sm">+ 新建规则包</button>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="card" style="margin-bottom:0">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>规则包</th><th>优先级</th><th>命中（24h）</th><th>开关</th><th style="text-align:right">操作</th></tr></thead>
+              <tbody>
+                <tr><td><strong>用药剂量校验</strong></td><td>P0</td><td>3,402</td><td><span class="badge-ok">启用</span></td><td style="text-align:right"><button type="button" class="link-action">编辑</button><button type="button" class="link-action">仿真</button></td></tr>
+                <tr><td><strong>敏感词拦截（弱）</strong></td><td>P2</td><td>812</td><td><span class="badge-warn">灰度</span></td><td style="text-align:right"><button type="button" class="link-action">编辑</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card side-card" style="margin-bottom:0">
+          <div class="card-title">命中率（示意）</div>
+          <div class="bar-wrap">
+            <div class="bar-label"><span>剂量校验</span><span>92%</span></div>
+            <div class="bar" style="width:92%"></div>
+            <div class="bar-label"><span>敏感词</span><span>61%</span></div>
+            <div class="bar" style="width:61%"></div>
+          </div>
+          <p class="hint-line">演示点：规则模块同时展示「治理表格 + 指标」，方便讲清运营策略与技术门禁。</p>
+        </div>
+      </div>
+    `,
+
+    market: `
+      <div class="page-toolbar">
+        <div class="toolbar-filters">
+          <div class="chips" aria-label="类型筛选">
+            <span class="chip chip-on">全部</span>
+            <span class="chip">Skill</span>
+            <span class="chip">MCP</span>
+            <span class="chip">插件</span>
+          </div>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-ghost btn-sm">上架申请</button>
+          <button type="button" class="btn btn-primary btn-sm">接入文档</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card" style="margin-bottom:0">
+          <div class="agent-name" style="margin:0">Skill：天气查询</div>
+          <div class="agent-meta">延迟 P95 120ms · 版本 v1.3.0</div>
+          <div class="row-actions" style="margin-top:12px">
+            <span class="badge-ok">已启用</span>
+            <button type="button" class="btn btn-sm">查看 Schema</button>
+            <button type="button" class="btn btn-sm">配额</button>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:0">
+          <div class="agent-name" style="margin:0">MCP：数据库查询</div>
+          <div class="agent-meta">只读 · 需安全审批</div>
+          <div class="row-actions" style="margin-top:12px">
+            <span class="badge-warn">待审批</span>
+            <button type="button" class="btn btn-sm">审批流</button>
+            <button type="button" class="btn btn-sm">审计日志</button>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:0">
+          <div class="agent-name" style="margin:0">插件：电子病历摘要</div>
+          <div class="agent-meta">院内网络 · 证书双向认证</div>
+          <div class="row-actions" style="margin-top:12px">
+            <span class="badge-info">灰度</span>
+            <button type="button" class="btn btn-sm">连接探测</button>
+          </div>
+        </div>
+      </div>
+    `,
+
+    trace: `
+      <div class="page-toolbar">
+        <div class="toolbar-filters">
+          <input class="input" style="min-width:280px" placeholder="Trace ID / 会话 ID / 用户 ID…" />
+          <select class="select"><option>最近 1 小时</option><option>最近 24 小时</option></select>
+          <select class="select"><option>环境：生产</option><option>预发</option></select>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-ghost btn-sm">导出 JSON</button>
+          <button type="button" class="btn btn-primary btn-sm">查询</button>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="card" style="margin-bottom:0">
+          <div class="card-title">链路时间线（示意）</div>
+          <p class="mono" style="margin:0 0 8px;color:var(--text-muted)">trace_9f2c…c11a · 总耗时 842ms</p>
+          <div class="timeline">
+            <div class="timeline-item"><div class="tl-time">0ms</div><div class="tl-body"><strong>Router</strong> 选择模型与工作流</div></div>
+            <div class="timeline-item"><div class="tl-time">+120ms</div><div class="tl-body"><strong>LLM</strong> 首次生成（tokens 412）</div></div>
+            <div class="timeline-item"><div class="tl-time">+430ms</div><div class="tl-body"><strong>Tool</strong> MCP 查询用药记录（脱敏）</div></div>
+            <div class="timeline-item"><div class="tl-time">+810ms</div><div class="tl-body"><strong>LLM</strong> 二次总结与引用标注</div></div>
+          </div>
+          <div class="row-actions" style="margin-top:14px">
+            <button type="button" class="btn btn-sm">打开 Span 详情</button>
+            <button type="button" class="btn btn-sm">关联日志</button>
+          </div>
+        </div>
+        <div class="card side-card" style="margin-bottom:0">
+          <div class="card-title">同会话相邻请求</div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Trace</th><th>耗时</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">…c009</td><td>690ms</td></tr>
+                <tr><td class="mono">…c11a</td><td>842ms</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="hint-line">演示点：观测页用「查询条 + 时间线 + 关联列表」三段式，贴近 APM 产品叙事。</p>
+        </div>
+      </div>
+    `,
+
+    auto: `
+      <div class="page-toolbar">
+        <div class="toolbar-filters">
+          <select class="select"><option>任务类型：全部</option><option>评测</option><option>同步</option><option>清理</option></select>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-primary btn-sm" data-drawer="auto-task">+ 新建任务</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:0">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>任务</th><th>Cron</th><th>上次运行</th><th>下次运行</th><th>状态</th><th style="text-align:right">操作</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>每日全量评测</strong></td>
+                <td class="mono">0 2 * * *</td>
+                <td>今天 02:00</td>
+                <td>明天 02:00</td>
+                <td><span class="badge-ok">启用</span></td>
+                <td style="text-align:right" class="row-actions"><button type="button" class="link-action">立即运行</button><button type="button" class="link-action">编辑</button></td>
+              </tr>
+              <tr>
+                <td><strong>知识库增量同步</strong></td>
+                <td class="mono">*/20 * * * *</td>
+                <td>今天 10:40</td>
+                <td>今天 11:00</td>
+                <td><span class="badge-warn">失败 1 次</span></td>
+                <td style="text-align:right" class="row-actions"><button type="button" class="link-action">重试</button><button type="button" class="link-action">告警</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="hint-line">演示点：自动化强调「可观测的执行记录 + 人工介入按钮」，方便讲清运维闭环。</p>
+      </div>
+    `,
+
+    model: `
+      <div class="page-toolbar">
+        <div class="toolbar-filters">
+          <input class="input" placeholder="搜索模型 / 供应商…" />
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-ghost btn-sm">路由策略</button>
+          <button type="button" class="btn btn-primary btn-sm">+ 接入模型</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:0">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>模型</th><th>供应商</th><th>路由优先级</th><th>RPM 限额</th><th>降级到</th><th style="text-align:right">操作</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">gpt-4o</td><td>OpenAI</td><td>10</td><td>600</td><td class="mono">gpt-4o-mini</td><td style="text-align:right" class="row-actions"><button type="button" class="link-action">压测</button><button type="button" class="link-action">密钥</button></td></tr>
+              <tr><td class="mono">claude-3-7</td><td>Anthropic</td><td>8</td><td>300</td><td>—</td><td style="text-align:right" class="row-actions"><button type="button" class="link-action">编辑</button></td></tr>
+              <tr><td class="mono">domestic-pro</td><td>国内聚合</td><td>6</td><td>2000</td><td class="mono">domestic-lite</td><td style="text-align:right" class="row-actions"><button type="button" class="link-action">编辑</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `,
+
+    api: `
+      <div class="page-toolbar">
+        <div class="toolbar-filters">
+          <input class="input" placeholder="搜索 Key 备注 / 调用方…" />
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-ghost btn-sm">Webhook 配置</button>
+          <button type="button" class="btn btn-primary btn-sm" data-drawer="api-key">+ 创建 API Key</button>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="card" style="margin-bottom:0">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>名称</th><th>前缀</th><th>权限范围</th><th>过期</th><th style="text-align:right">操作</th></tr></thead>
+              <tbody>
+                <tr><td>合作方 A（生产）</td><td class="mono">sk_live_…a4</td><td>评测 + 观测读</td><td>2026-12-31</td><td style="text-align:right" class="row-actions"><button type="button" class="link-action">轮换</button><button type="button" class="link-action">禁用</button></td></tr>
+                <tr><td>内部 CI</td><td class="mono">sk_test_…9c</td><td>仅评测</td><td>永不过期</td><td style="text-align:right" class="row-actions"><button type="button" class="link-action">复制</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card side-card" style="margin-bottom:0">
+          <div class="card-title">Webhook（示意）</div>
+          <p class="mono" style="margin:0;font-size:12px;word-break:break-all;color:var(--text-secondary)">https://api.partner.example/hooks/coze</p>
+          <button type="button" class="btn btn-sm" style="width:100%;margin-top:10px">复制 URL</button>
+          <p class="hint-line">演示点：开放平台页同时展示「密钥治理 + 回调集成」，贴近对外交付叙事。</p>
+        </div>
+      </div>
+    `,
+
+    system: `
+      <div class="page-toolbar">
+        <div class="toolbar-filters">
+          <input class="input" placeholder="搜索用户 / 邮箱…" />
+          <select class="select"><option>角色：全部</option><option>管理员</option><option>开发者</option><option>只读</option></select>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-primary btn-sm">+ 邀请用户</button>
+        </div>
+      </div>
+
+      <div class="demo-tabs-host">
+        <div class="demo-tabs" role="tablist">
+          <button type="button" class="tab-active" data-tab="s1">用户与角色</button>
+          <button type="button" data-tab="s2">审计日志</button>
+        </div>
+        <div data-tab-panel="s1">
+          <div class="card" style="margin-bottom:0">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>用户</th><th>角色</th><th>最近登录</th><th>MFA</th><th style="text-align:right">操作</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>admin</strong><div class="agent-meta">admin@corp.local</div></td><td><span class="badge-info">超级管理员</span></td><td>今天 09:20</td><td><span class="badge-ok">已开启</span></td><td style="text-align:right"><button type="button" class="link-action">权限</button></td></tr>
+                  <tr><td><strong>lihua</strong><div class="agent-meta">lihua@corp.local</div></td><td><span class="badge-soft">开发者</span></td><td>昨天</td><td><span class="badge-warn">未开启</span></td><td style="text-align:right"><button type="button" class="link-action">重置 MFA</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div data-tab-panel="s2" hidden>
+          <div class="card">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>时间</th><th>操作者</th><th>动作</th><th>对象</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">10:12:06</td><td>admin</td><td>更新路由策略</td><td>gpt-4o</td></tr>
+                  <tr><td class="mono">09:58:41</td><td>lihua</td><td>发布灰度</td><td>agent.cs.qa</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="hint-line">演示点：系统管理强调「身份治理 + 审计可追溯」，合规评审时非常好讲。</p>
+          </div>
+        </div>
+      </div>
+    `,
+  };
+
+  c.innerHTML = pages[key] || "";
+  bindDemoTabs(c);
+  updateAgentBulkBar();
+  initPrototypeUiOnce();
+}
+
+renderMenu();
+renderPageHead(currentKey);
+renderPage(currentKey);
+</script>
+
+</body>
+</html>
